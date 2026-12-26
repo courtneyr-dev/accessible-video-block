@@ -51,7 +51,19 @@ final class TranscriptRenderer {
 
 		$body = '';
 		foreach ( $paragraphs as $paragraph ) {
-			$body .= '<p>' . wp_kses_post( $paragraph ) . '</p>';
+			// Brackets in captions show as typed, however the file writes them.
+			$text  = strtr(
+				wptexturize( wp_kses_post( $paragraph ) ),
+				[
+					'['      => '&#x5b;',
+					'&#91;'  => '&#x5b;',
+					'&#091;' => '&#x5b;',
+					']'      => '&#x5d;',
+					'&#93;'  => '&#x5d;',
+					'&#093;' => '&#x5d;',
+				]
+			);
+			$body .= '<p>' . $text . '</p>';
 		}
 		return self::wrap( $body );
 	}

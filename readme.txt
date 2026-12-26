@@ -57,6 +57,9 @@ Yes for the default inline mode and the VTT-derived mode. The "Able Player nativ
 
 = Unreleased =
 * Requires WordPress 6.6 or newer. On 6.5 the block never appeared in the editor, because its script needs `react-jsx-runtime`, which WordPress added in 6.6.
+* Media Library videos show their player again.
+* Some punctuation in text settings no longer breaks the player.
+* Brackets in captions show as typed.
 
 = 0.1.0 =
 * Initial release.
