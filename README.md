@@ -12,7 +12,7 @@ build/              Committed build artifacts — deploy host doesn't run npm
 includes/           PHP runtime
   Plugin.php           Bootstrap, hook registration
   DependencyGuard.php  plugins_loaded check + admin notice
-  BlockRenderer.php    render_callback entry — maps block attrs → shortcode
+  BlockRenderer.php    render_callback entry — maps block attrs → shortcode  ← UNIT TESTED
   ShortcodeBuilder.php Pure: attrs array → "[ableplayer …]" string  ← UNIT TESTED
   TranscriptRenderer.php  Picks mode 1 / 2 / 3
   VttToProse.php       Pure: VTT text → array of paragraphs        ← UNIT TESTED
@@ -20,7 +20,7 @@ includes/           PHP runtime
   FallbackRenderer.php When Able Player is missing
   UrlParser.php        Server-side YouTube/Vimeo ID extraction
   Uninstall.php        Clean up post meta on uninstall
-tests/              PHPUnit unit tests for the two pure-function classes
+tests/              PHPUnit unit tests
 ```
 
 ## Build
@@ -29,7 +29,7 @@ tests/              PHPUnit unit tests for the two pure-function classes
 composer install        # PHPUnit + autoload
 npm install             # @wordpress/scripts
 npm run build           # produces build/
-vendor/bin/phpunit      # 18 tests
+vendor/bin/phpunit      # unit tests
 ```
 
 For deploy, the `build/` directory MUST be committed — the deploy target does not run npm.
@@ -37,7 +37,7 @@ For deploy, the `build/` directory MUST be committed — the deploy target does 
 ## Development
 
 * `npm start` — webpack watch mode for editor JS.
-* `vendor/bin/phpunit` — runs `ShortcodeBuilderTest` and `VttToProseTest`.
+* `vendor/bin/phpunit` — runs the unit tests.
 * All UI integration is verified manually; see the test plan in `docs/superpowers/plans/`.
 
 ## Contributing

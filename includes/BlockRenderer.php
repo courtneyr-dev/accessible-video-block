@@ -86,7 +86,8 @@ final class BlockRenderer {
 			case 'media':
 			default:
 				if ( ! empty( $attrs['mediaId'] ) ) {
-					$out['id'] = (int) $attrs['mediaId'];
+					// Able Player reads the attachment from media-id. Its id is the HTML id.
+					$out['media-id'] = (int) $attrs['mediaId'];
 				}
 				break;
 		}

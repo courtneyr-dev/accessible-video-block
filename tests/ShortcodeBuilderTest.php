@@ -9,8 +9,8 @@ use PHPUnit\Framework\TestCase;
 final class ShortcodeBuilderTest extends TestCase {
 
 	public function test_minimal_self_hosted_attachment_id(): void {
-		$out = ShortcodeBuilder::build( [ 'id' => 42 ] );
-		$this->assertSame( '[ableplayer id="42"]', $out );
+		$out = ShortcodeBuilder::build( [ 'media-id' => 42 ] );
+		$this->assertSame( '[ableplayer media-id="42"]', $out );
 	}
 
 	public function test_youtube_id_with_nocookie(): void {
