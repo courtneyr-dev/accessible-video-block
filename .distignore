@@ -5,6 +5,8 @@
 /.phpunit.cache
 /node_modules
 /src
+/bin
+/CLAUDE.md
 /tests
 /docs
 /composer.lock

@@ -48,6 +48,27 @@ final class ShortcodeBuilderTest extends TestCase {
 		$this->assertSame( '[ableplayer heading="A &quot;great&quot; talk"]', $out );
 	}
 
+	/**
+	 * A ] ends a shortcode even inside quotes, so the rest of the value would land on the page.
+	 *
+	 * @dataProvider values_wordpress_would_misread
+	 */
+	public function test_encodes_characters_that_break_the_shortcode( string $value, string $expected ): void {
+		$this->assertSame(
+			'[ableplayer heading="' . $expected . '"]',
+			ShortcodeBuilder::build( [ 'heading' => $value ] )
+		);
+	}
+
+	/** @return array<string, array{string, string}> */
+	public static function values_wordpress_would_misread(): array {
+		return [
+			'square brackets' => [ 'English [CC]', 'English &#91;CC&#93;' ],
+			'angle brackets'  => [ 'a < b > c', 'a &lt; b &gt; c' ],
+			'backslash'       => [ 'a\x3cb', 'a&#92;x3cb' ],
+		];
+	}
+
 	public function test_pipe_separator_track_format_passes_through(): void {
 		$out = ShortcodeBuilder::build( [
 			'captions' => '123|en|English',
