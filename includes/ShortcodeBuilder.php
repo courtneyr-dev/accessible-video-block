@@ -5,6 +5,15 @@ namespace CourtneyR\AccessibleVideoBlock;
 
 final class ShortcodeBuilder {
 
+	private const ENCODE = [
+		'"'  => '&quot;',
+		'['  => '&#91;',
+		']'  => '&#93;',
+		'<'  => '&lt;',
+		'>'  => '&gt;',
+		'\\' => '&#92;',
+	];
+
 	/**
 	 * Build an [ableplayer] shortcode string from an attribute map.
 	 *
@@ -17,7 +26,11 @@ final class ShortcodeBuilder {
 	 * Quoting:
 	 *   - Every value is wrapped in double quotes so multi-word values, pipe-separator
 	 *     track values, and colons survive WP's shortcode parser unchanged.
-	 *   - Inner double quotes are encoded as &quot; — shortcode_atts decodes correctly.
+	 *   - Characters the shortcode parser acts on are encoded as HTML entities. A ] ends
+	 *     the shortcode even inside quotes, and the rest of the value would be printed on
+	 *     the page. A backslash starts an escape, and an unclosed < empties the value.
+	 *   - Able Player's esc_attr() and esc_url() keep these entities, so the browser shows
+	 *     the original characters.
 	 *
 	 * @param array<string, scalar|null> $attrs Attribute name => value.
 	 */
@@ -30,7 +43,7 @@ final class ShortcodeBuilder {
 			if ( $value === true ) {
 				$value = 'true';
 			}
-			$escaped = str_replace( '"', '&quot;', (string) $value );
+			$escaped = strtr( (string) $value, self::ENCODE );
 			$parts[] = sprintf( '%s="%s"', $key, $escaped );
 		}
 		return '[ableplayer' . ( $parts ? ' ' . implode( ' ', $parts ) : '' ) . ']';
