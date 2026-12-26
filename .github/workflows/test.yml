@@ -58,6 +58,58 @@ jobs:
             php -l "$file" > /dev/null
           done < <(find . \( -path ./vendor -o -path ./node_modules -o -path ./build \) -prune -o -name '*.php' -print0)
 
+  minimums:
+    name: Read declared minimums
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      php: ${{ steps.read.outputs.php }}
+      wp: ${{ steps.read.outputs.wp }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Read Requires PHP and Requires at least from accessible-video-block.php
+        id: read
+        run: |
+          php=$(sed -nE 's/^[[:space:]*]*Requires PHP:[[:space:]]*([0-9.]+).*/\1/p' accessible-video-block.php | head -n 1)
+          wp=$(sed -nE 's/^[[:space:]*]*Requires at least:[[:space:]]*([0-9.]+).*/\1/p' accessible-video-block.php | head -n 1)
+          if [ -z "$php" ] || [ -z "$wp" ]; then
+            echo "::error file=accessible-video-block.php::Plugin header is missing Requires PHP or Requires at least"
+            exit 1
+          fi
+          echo "Declared minimum: PHP $php, WordPress $wp"
+          echo "php=$php" >> "$GITHUB_OUTPUT"
+          echo "wp=$wp" >> "$GITHUB_OUTPUT"
+
+  minimum-runtime:
+    name: Minimum runtime (PHP ${{ needs.minimums.outputs.php }}, WP ${{ needs.minimums.outputs.wp }})
+    needs: minimums
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      MIN_PHP: ${{ needs.minimums.outputs.php }}
+      MIN_WP: ${{ needs.minimums.outputs.wp }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      # Kept out of package.json, because only this job uses it.
+      - name: Install the Playground CLI
+        run: npm install --prefix "$RUNNER_TEMP/playground" --ignore-scripts --no-audit --no-fund @wp-playground/cli@3.1.68
+
+      - name: Boot the declared minimum and check the plugin
+        run: PLAYGROUND_CLI="$RUNNER_TEMP/playground/node_modules/.bin/wp-playground-cli" bash tests/minimum-runtime.sh "$MIN_WP" "$MIN_PHP"
+
   build:
     name: Build editor bundle
     runs-on: ubuntu-latest
