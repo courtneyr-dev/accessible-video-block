@@ -5,12 +5,6 @@ namespace CourtneyR\AccessibleVideoBlock;
 
 final class TranscriptRenderer {
 
-	// Brackets in captions show as typed. Keep the three-digit form, which WordPress leaves unchanged.
-	private const BRACKETS = [
-		'[' => '&#091;',
-		']' => '&#093;',
-	];
-
 	/** @param BlockAttributes $attrs */
 	public static function render( array $attrs, string $inner_content, int $post_id ): string {
 		$mode = $attrs['transcriptMode'] ?? 'innerblocks';
@@ -57,7 +51,8 @@ final class TranscriptRenderer {
 
 		$body = '';
 		foreach ( $paragraphs as $paragraph ) {
-			$body .= '<p>' . strtr( wp_kses_post( $paragraph ), self::BRACKETS ) . '</p>';
+			// Brackets in captions show as typed. Keep the three-digit form, which WordPress leaves unchanged.
+			$body .= '<p>' . strtr( wp_kses_post( $paragraph ), [ '[' => '&#091;', ']' => '&#093;' ] ) . '</p>';
 		}
 		return self::wrap( $body );
 	}
