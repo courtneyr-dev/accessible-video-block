@@ -15,7 +15,7 @@ Block-authoring layer for WordPress that emits `[ableplayer]` shortcodes from a 
 - **Single dynamic block** registered from `src/block.json`, server-rendered via `includes/render-shim.php` → `includes/BlockRenderer.php`
 - **Hand-rolled PSR-4 autoloader** in `accessible-video-block.php` (~11 lines). The `vendor/` directory is dev-only (PHPUnit). Production never relies on composer's autoloader because the GoDaddy rsync deploy doesn't run `composer install`.
 - **`build/` is committed** for the same reason — deploy host doesn't run `npm run build`.
-- **Two pure-function units have PHPUnit tests:** `ShortcodeBuilder` and `VttToProse`. Everything else is integration-tested manually.
+- **PHPUnit covers** `ShortcodeBuilder`, `VttToProse`, and the shortcode names `BlockRenderer` sends to Able Player. Everything else is integration-tested manually.
 
 ## Build / test commands
 
@@ -23,7 +23,7 @@ Block-authoring layer for WordPress that emits `[ableplayer]` shortcodes from a 
 composer install              # PHPUnit only; runtime never reads composer's autoload
 npm install
 npm run build                 # produces /build/ — must be committed
-vendor/bin/phpunit            # 18 tests as of v0.1.0
+vendor/bin/phpunit            # unit tests
 ```
 
 ## Composer platform pin — DO NOT REMOVE
