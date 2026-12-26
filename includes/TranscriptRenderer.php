@@ -5,6 +5,7 @@ namespace CourtneyR\AccessibleVideoBlock;
 
 final class TranscriptRenderer {
 
+	/** @param BlockAttributes $attrs */
 	public static function render( array $attrs, string $inner_content, int $post_id ): string {
 		$mode = $attrs['transcriptMode'] ?? 'innerblocks';
 
@@ -29,6 +30,7 @@ final class TranscriptRenderer {
 		return self::wrap( $inner_content );
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function render_from_vtt( array $attrs, int $post_id ): string {
 		$url = self::resolve_vtt_url( $attrs );
 		if ( $url === null ) {
@@ -54,9 +56,10 @@ final class TranscriptRenderer {
 		return self::wrap( $body );
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function render_native_target( array $attrs ): string {
 		$anchor = ! empty( $attrs['anchor'] )
-			? sanitize_html_class( (string) $attrs['anchor'] )
+			? sanitize_html_class( BlockRenderer::text( $attrs['anchor'] ) )
 			: substr( md5( (string) wp_json_encode( $attrs ) ), 0, 8 );
 		return sprintf(
 			'<div id="%s" class="avb-transcript avb-transcript--native"></div>',
@@ -64,6 +67,7 @@ final class TranscriptRenderer {
 		);
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function resolve_vtt_url( array $attrs ): ?string {
 		$source = $attrs['transcriptVttSource'] ?? 'captions';
 		$track  = null;
@@ -80,12 +84,14 @@ final class TranscriptRenderer {
 		if ( ! is_array( $track ) ) {
 			return null;
 		}
-		if ( ! empty( $track['id'] ) ) {
-			$url = wp_get_attachment_url( (int) $track['id'] );
+		$id = (int) BlockRenderer::text( $track['id'] ?? '' );
+		if ( $id !== 0 ) {
+			$url = wp_get_attachment_url( $id );
 			return is_string( $url ) ? $url : null;
 		}
 		if ( ! empty( $track['url'] ) ) {
-			return esc_url_raw( (string) $track['url'] );
+			$url = esc_url_raw( BlockRenderer::text( $track['url'] ) );
+			return $url !== '' ? $url : null;
 		}
 		return null;
 	}

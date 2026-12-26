@@ -5,6 +5,7 @@ namespace CourtneyR\AccessibleVideoBlock;
 
 final class FallbackRenderer {
 
+	/** @param BlockAttributes $attrs */
 	public static function render( array $attrs, string $inner_content ): string {
 		$source_mode = $attrs['sourceMode'] ?? 'media';
 
@@ -39,6 +40,7 @@ final class FallbackRenderer {
 		);
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function native_media( array $attrs ): string {
 		$url  = (string) ( $attrs['mediaUrl'] ?? '' );
 		$mime = (string) ( $attrs['mediaMime'] ?? '' );
@@ -54,6 +56,7 @@ final class FallbackRenderer {
 		);
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function youtube_link( array $attrs ): string {
 		$id = (string) ( $attrs['youtubeId'] ?? '' );
 		if ( $id === '' ) {
@@ -67,6 +70,7 @@ final class FallbackRenderer {
 		);
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function vimeo_link( array $attrs ): string {
 		$id = (string) ( $attrs['vimeoId'] ?? '' );
 		if ( $id === '' ) {

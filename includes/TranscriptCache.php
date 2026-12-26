@@ -24,14 +24,14 @@ final class TranscriptCache {
 
 		$cached = wp_cache_get( $key, self::GROUP );
 		if ( is_array( $cached ) ) {
-			return $cached;
+			return self::only_strings( $cached );
 		}
 
 		if ( $post_id > 0 ) {
 			$bag = get_post_meta( $post_id, self::META_KEY, true );
 			if ( is_array( $bag ) && isset( $bag[ $key ] ) && is_array( $bag[ $key ] ) ) {
 				wp_cache_set( $key, $bag[ $key ], self::GROUP );
-				return $bag[ $key ];
+				return self::only_strings( $bag[ $key ] );
 			}
 		}
 
@@ -53,6 +53,18 @@ final class TranscriptCache {
 		}
 	}
 
+	/**
+	 * Other code can write to the cache and to post meta, and a paragraph that isn't text would print as "Array".
+	 * Returns null when nothing usable is left, so a damaged entry is fetched again.
+	 *
+	 * @param array<mixed> $values
+	 * @return array<int, string>|null
+	 */
+	private static function only_strings( array $values ): ?array {
+		$strings = array_values( array_filter( $values, 'is_string' ) );
+		return $strings === [] && $values !== [] ? null : $strings;
+	}
+
 	private static function cache_key( string $url ): string {
 		$freshness = self::freshness_signal( $url );
 		return 'avb_vtt_' . md5( $url . '|' . $freshness );
@@ -69,6 +81,8 @@ final class TranscriptCache {
 		}
 		$etag          = wp_remote_retrieve_header( $head, 'etag' );
 		$last_modified = wp_remote_retrieve_header( $head, 'last-modified' );
-		return (string) ( $etag !== '' ? $etag : $last_modified );
+		$signal        = $etag !== '' ? $etag : $last_modified;
+		// A header sent more than once comes back as an array.
+		return is_array( $signal ) ? implode( ',', self::only_strings( $signal ) ?? [] ) : (string) $signal;
 	}
 }

@@ -57,4 +57,4 @@ Fixtures live at `tests/fixtures/*.vtt`. PHPUnit will tell you what broke if you
 
 ## CI
 
-`.github/workflows/test.yml` runs PHPUnit across PHP 7.4 / 8.0 / 8.1 / 8.2 / 8.3 / 8.4 with `fail-fast: false`, plus a PHP 7.4 syntax check and a `npm run build` verification job that catches forgotten rebuilds before merge.
+`.github/workflows/test.yml` runs PHPUnit across PHP 7.4 / 8.0 / 8.1 / 8.2 / 8.3 / 8.4 with `fail-fast: false`, plus a PHP 7.4 syntax check and a `npm run build` verification job that catches forgotten rebuilds before merge. It also runs PHPStan at level 10; run it locally with `vendor/bin/phpstan analyse --memory-limit=1G`.

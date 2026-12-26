@@ -12,6 +12,7 @@
 /composer.lock
 /package-lock.json
 /phpunit.xml.dist
+/phpstan.neon.dist
 /README.md
 *.log
 *.bak
