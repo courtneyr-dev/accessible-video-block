@@ -4,7 +4,7 @@
  * Plugin URI:        https://courtneyr.dev
  * Description:       Gutenberg block that emits the [ableplayer] shortcode from a structured editor UI, with a JS-free inline transcript wrapper. Requires Joe Dolson's Able Player plugin.
  * Version:           0.1.0
- * Requires at least: 6.5
+ * Requires at least: 6.6
  * Requires PHP:      7.4
  * Requires Plugins:  ableplayer
  * Author:            Courtney Robertson

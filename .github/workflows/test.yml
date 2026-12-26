@@ -67,7 +67,7 @@ jobs:
       php: ${{ steps.read.outputs.php }}
       wp: ${{ steps.read.outputs.wp }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -85,7 +85,8 @@ jobs:
           echo "wp=$wp" >> "$GITHUB_OUTPUT"
 
   minimum-runtime:
-    name: Minimum runtime (PHP ${{ needs.minimums.outputs.php }}, WP ${{ needs.minimums.outputs.wp }})
+    # No versions in the name: dependabot-auto-merge.yml waits for it by name.
+    name: Minimum runtime
     needs: minimums
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -95,7 +96,7 @@ jobs:
       MIN_PHP: ${{ needs.minimums.outputs.php }}
       MIN_WP: ${{ needs.minimums.outputs.wp }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 

@@ -74,6 +74,8 @@ jobs:
             PHPUnit (PHP 8.4)
             PHPUnit (PHP 8.5)
             PHP syntax check (PHP 7.4 floor)
+            Read declared minimums
+            Minimum runtime
             Build editor bundle
         run: |
           clean=0; missing=""; waiting=""
