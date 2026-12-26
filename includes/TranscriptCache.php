@@ -55,12 +55,14 @@ final class TranscriptCache {
 
 	/**
 	 * Other code can write to the cache and to post meta, and a paragraph that isn't text would print as "Array".
+	 * Returns null when nothing usable is left, so a damaged entry is fetched again.
 	 *
 	 * @param array<mixed> $values
-	 * @return array<int, string>
+	 * @return array<int, string>|null
 	 */
-	private static function only_strings( array $values ): array {
-		return array_values( array_filter( $values, 'is_string' ) );
+	private static function only_strings( array $values ): ?array {
+		$strings = array_values( array_filter( $values, 'is_string' ) );
+		return $strings === [] && $values !== [] ? null : $strings;
 	}
 
 	private static function cache_key( string $url ): string {
@@ -81,6 +83,6 @@ final class TranscriptCache {
 		$last_modified = wp_remote_retrieve_header( $head, 'last-modified' );
 		$signal        = $etag !== '' ? $etag : $last_modified;
 		// A header sent more than once comes back as an array.
-		return is_array( $signal ) ? implode( ',', self::only_strings( $signal ) ) : $signal;
+		return is_array( $signal ) ? implode( ',', self::only_strings( $signal ) ?? [] ) : (string) $signal;
 	}
 }

@@ -1,7 +1,8 @@
 <?php
 /**
- * The few WordPress functions TranscriptRenderer needs, so PHPUnit can run it without WordPress.
- * The caption file's text and both caches live in $GLOBALS['avb_test'].
+ * The few WordPress functions TranscriptRenderer and TranscriptCache need, so PHPUnit can run them
+ * without WordPress. $GLOBALS['avb_test'] holds the caption file's text, its ETag, both caches and
+ * the URLs requested.
  */
 
 declare( strict_types=1 );
@@ -36,11 +37,12 @@ if ( ! function_exists( 'wp_kses_post' ) ) {
 	}
 
 	function wp_safe_remote_get( string $url, array $args ): array {
+		$GLOBALS['avb_test']['requested'][] = $url;
 		return [];
 	}
 
-	function wp_remote_retrieve_header( array $response, string $name ): string {
-		return '';
+	function wp_remote_retrieve_header( array $response, string $name ) {
+		return $name === 'etag' ? ( $GLOBALS['avb_test']['etag'] ?? '' ) : '';
 	}
 
 	function wp_remote_retrieve_response_code( array $response ): int {

@@ -96,7 +96,8 @@ final class TranscriptRenderer {
 			return is_string( $url ) ? $url : null;
 		}
 		if ( ! empty( $track['url'] ) ) {
-			return esc_url_raw( BlockRenderer::text( $track['url'] ) );
+			$url = esc_url_raw( BlockRenderer::text( $track['url'] ) );
+			return $url !== '' ? $url : null;
 		}
 		return null;
 	}
