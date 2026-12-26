@@ -16,6 +16,10 @@ final class BlockRenderer {
 		'playsinline' => true,
 	];
 
+	/**
+	 * @param BlockAttributes $attrs
+	 * @param \WP_Block|null  $block
+	 */
 	public static function render( array $attrs, string $inner_content, $block ): string {
 		$guard = new DependencyGuard();
 		if ( ! $guard->is_able_player_active() ) {
@@ -36,8 +40,9 @@ final class BlockRenderer {
 		);
 	}
 
+	/** @param \WP_Block|null $block */
 	private static function resolve_post_id( $block ): int {
-		if ( is_object( $block ) && isset( $block->context['postId'] ) ) {
+		if ( is_object( $block ) && isset( $block->context['postId'] ) && is_numeric( $block->context['postId'] ) ) {
 			return (int) $block->context['postId'];
 		}
 		return (int) ( get_the_ID() ?: 0 );
@@ -45,6 +50,10 @@ final class BlockRenderer {
 
 	/**
 	 * Convert block attributes to an Able Player shortcode attribute map.
+	 *
+	 * @param BlockAttributes $attrs
+	 * @param \WP_Block|null  $block
+	 * @return array<string, scalar>
 	 */
 	private static function map_attrs( array $attrs, $block ): array {
 		$source_mode = $attrs['sourceMode'] ?? 'media';
@@ -168,25 +177,38 @@ final class BlockRenderer {
 		return $out;
 	}
 
+	/**
+	 * WordPress doesn't check the type of `anchor` or of the fields inside a track, so an array or
+	 * object there counts as empty instead of becoming the word "Array".
+	 *
+	 * @param mixed $value
+	 */
+	public static function text( $value ): string {
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/** @param array<mixed> $track */
 	private static function track_to_pipe_string( array $track ): string {
 		$value = '';
-		if ( ! empty( $track['id'] ) ) {
-			$value = (string) (int) $track['id'];
+		$id    = (int) self::text( $track['id'] ?? '' );
+		if ( $id !== 0 ) {
+			$value = (string) $id;
 		} elseif ( ! empty( $track['url'] ) ) {
-			$value = esc_url_raw( trim( (string) $track['url'] ) );
+			$value = esc_url_raw( trim( self::text( $track['url'] ) ) );
 		}
 		if ( $value === '' ) {
 			return '';
 		}
-		$lang  = sanitize_text_field( (string) ( $track['lang']  ?? '' ) );
-		$label = sanitize_text_field( (string) ( $track['label'] ?? '' ) );
+		$lang  = sanitize_text_field( self::text( $track['lang'] ?? '' ) );
+		$label = sanitize_text_field( self::text( $track['label'] ?? '' ) );
 		return $value . '|' . $lang . '|' . $label;
 	}
 
+	/** @param BlockAttributes $attrs */
 	private static function resolve_anchor( array $attrs ): string {
 		if ( ! empty( $attrs['anchor'] ) ) {
-			return sanitize_html_class( (string) $attrs['anchor'] );
+			return sanitize_html_class( self::text( $attrs['anchor'] ) );
 		}
-		return substr( md5( wp_json_encode( $attrs ) ), 0, 8 );
+		return substr( md5( (string) wp_json_encode( $attrs ) ), 0, 8 );
 	}
 }

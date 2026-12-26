@@ -73,6 +73,7 @@ jobs:
             PHPUnit (PHP 8.3)
             PHPUnit (PHP 8.4)
             PHPUnit (PHP 8.5)
+            PHPStan
             PHP syntax check (PHP 7.4 floor)
             Build editor bundle
         run: |

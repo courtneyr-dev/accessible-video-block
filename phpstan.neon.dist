@@ -1,0 +1,58 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 10
+    # Every PHP version the test matrix runs.
+    phpVersion:
+        min: 70400
+        max: 80599
+    paths:
+        - accessible-video-block.php
+        - uninstall.php
+        - includes
+    bootstrapFiles:
+        - tests/phpstan-constants.php
+    # WordPress documents its types in comments and PHP doesn't enforce them, so a check that looks
+    # redundant next to a comment can still matter. This keeps those checks from being reported.
+    treatPhpDocTypesAsCertain: false
+    # What src/block.json lets through. WordPress drops top-level attributes of the wrong type before
+    # it renders, but it accepts '' as an object, any scalar as an array and '5' as a number. It
+    # doesn't check the fields inside a track, or `anchor`, which src/block.json doesn't declare.
+    typeAliases:
+        BlockAttributes: '''
+            array{
+                sourceMode?: string,
+                mediaId?: int|float|string,
+                mediaUrl?: string,
+                mediaMime?: string,
+                mediaTitle?: string,
+                youtubeId?: string,
+                youtubeDescId?: string,
+                youtubeNoCookie?: bool|int|string,
+                youtubeSignSrc?: string,
+                vimeoId?: string,
+                vimeoDescId?: string,
+                posterId?: int|float|string,
+                posterUrl?: string,
+                autoplay?: bool|int|string,
+                loop?: bool|int|string,
+                playsinline?: bool|int|string,
+                hidecontrols?: bool|int|string,
+                nowplaying?: bool|int|string,
+                width?: string,
+                height?: string,
+                heading?: string,
+                speed?: string,
+                start?: int|float|string,
+                volume?: int|float|string,
+                seekinterval?: int|float|string,
+                captions?: array<mixed>|string,
+                chapters?: array<mixed>|string,
+                descriptions?: array<mixed>|string,
+                subtitles?: array<mixed>|scalar,
+                transcriptMode?: string,
+                transcriptVttSource?: string,
+                anchor?: mixed
+            }
+        '''
