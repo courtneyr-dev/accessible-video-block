@@ -2,7 +2,7 @@
 Contributors: courtneyr
 Tags: video, audio, accessibility, transcript, captions, able-player, gutenberg, block
 Requires at least: 6.5
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: ableplayer
 Stable tag: 0.1.0
