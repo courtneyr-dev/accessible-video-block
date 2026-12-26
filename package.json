@@ -14,7 +14,7 @@
         "makepot": "wp i18n make-pot . languages/accessible-video-block.pot --domain=accessible-video-block --slug=accessible-video-block"
     },
     "devDependencies": {
-        "@wordpress/scripts": "^30.0.0"
+        "@wordpress/scripts": "^38.0.1"
     },
     "overrides": {
         "css-select": "7.0.0",
