@@ -66,6 +66,7 @@ jobs:
           SELF: ${{ github.workflow }}
           POLL: 60
           EXPECTED: |
+            Plugin Check (distribution copy)
             PHPUnit (PHP 7.4)
             PHPUnit (PHP 8.0)
             PHPUnit (PHP 8.1)

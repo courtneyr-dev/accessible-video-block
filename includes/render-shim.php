@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-echo \CourtneyR\AccessibleVideoBlock\BlockRenderer::render(
-	$attributes ?? [],
-	$content ?? '',
-	$block ?? null
-);
+// render() returns finished HTML, and escaping it again here would strip the player. This plugin's own
+// values go through esc_html__(), esc_attr(), esc_url() or wp_kses_post(). Able Player (read at 2.5.0)
+// escapes every value in the player it returns. $content is the transcript's blocks, which WordPress
+// filters on save as it does all post content.
+echo \CourtneyR\AccessibleVideoBlock\BlockRenderer::render( $attributes ?? [], $content ?? '', $block ?? null ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside render(), as above.
