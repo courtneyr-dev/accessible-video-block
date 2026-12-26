@@ -66,6 +66,7 @@ jobs:
           SELF: ${{ github.workflow }}
           POLL: 60
           EXPECTED: |
+            Plugin Check (distribution copy)
             PHPUnit (PHP 7.4)
             PHPUnit (PHP 8.0)
             PHPUnit (PHP 8.1)
@@ -75,6 +76,8 @@ jobs:
             PHPUnit (PHP 8.5)
             PHPStan
             PHP syntax check (PHP 7.4 floor)
+            Read declared minimums
+            Minimum runtime
             Build editor bundle
         run: |
           clean=0; missing=""; waiting=""

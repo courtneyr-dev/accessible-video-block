@@ -5,7 +5,7 @@ Block-authoring layer for WordPress that emits `[ableplayer]` shortcodes from a 
 ## Don't do these
 
 - **No `add_shortcode()`** anywhere in the plugin. We consume Able Player's shortcode via `do_shortcode()`. Verify with `grep -r "add_shortcode" .` — should return nothing.
-- **No bundled Able Player assets.** Joe's plugin is a hard dep declared via WP 6.5+ `Requires Plugins:` header; if missing, `includes/FallbackRenderer.php` emits plain HTML5 `<video>`/`<audio>` plus the inline transcript wrapper.
+- **No bundled Able Player assets.** Joe's plugin is a hard dep declared via the `Requires Plugins:` header; if missing, `includes/FallbackRenderer.php` emits plain HTML5 `<video>`/`<audio>` plus the inline transcript wrapper.
 - **No override of `core/video`, `core/audio`, or `core/embed`.** This block is opt-in by inserter choice.
 - **No tracking, telemetry, external API calls, ActivityPub/POSSE behavior, or auto-fetched YouTube transcripts.** Content authoring stays manual.
 - **No vendor copies of Automattic / Awesome Motive / Freemius / Jetpack code.** Same vendor discipline as the rest of the courtneyr.dev plugin set.

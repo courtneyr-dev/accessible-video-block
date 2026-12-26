@@ -1,7 +1,7 @@
 === Accessible Video Block ===
 Contributors: courtneyr
 Tags: video, audio, accessibility, transcript, captions, able-player, gutenberg, block
-Requires at least: 6.5
+Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: ableplayer
@@ -36,7 +36,7 @@ If you're already running Joe Dolson's Able Player plugin and prefer block editi
 
 1. Install and activate Joe Dolson's [Able Player plugin](https://wordpress.org/plugins/ableplayer/) (required).
 2. Install Accessible Video Block.
-3. WordPress 6.5+ enforces the dependency: activation will fail without Able Player active first.
+3. WordPress enforces the dependency: activation will fail without Able Player active first.
 4. Insert the "Accessible Video" block from the inserter under Media.
 
 == Frequently Asked Questions ==
@@ -54,6 +54,9 @@ No. We *consume* Able Player's `[ableplayer]` shortcode via `do_shortcode()`. We
 Yes for the default inline mode and the VTT-derived mode. The "Able Player native" transcript mode requires JavaScript.
 
 == Changelog ==
+
+= Unreleased =
+* Requires WordPress 6.6 or newer. On 6.5 the block never appeared in the editor, because its script needs `react-jsx-runtime`, which WordPress added in 6.6.
 
 = 0.1.0 =
 * Initial release.
