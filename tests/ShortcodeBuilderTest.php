@@ -98,4 +98,21 @@ final class ShortcodeBuilderTest extends TestCase {
 	public function test_empty_attrs_array_returns_bare_shortcode(): void {
 		$this->assertSame( '[ableplayer]', ShortcodeBuilder::build( [] ) );
 	}
+
+	public function test_content_goes_between_an_opening_and_a_closing_tag(): void {
+		$out = ShortcodeBuilder::build( [ 'media-id' => 42 ], '<track src="fr.vtt">' );
+		$this->assertSame( '[ableplayer media-id="42"]<track src="fr.vtt">[/ableplayer]', $out );
+	}
+
+	/**
+	 * WordPress runs a shortcode it finds inside an HTML attribute, and [/ableplayer] in the text
+	 * between two tags would end this shortcode early.
+	 */
+	public function test_encodes_brackets_in_content(): void {
+		$out = ShortcodeBuilder::build( [ 'media-id' => 42 ], '<track label="[gallery]">[/ableplayer]<track src="de.vtt">' );
+		$this->assertSame(
+			'[ableplayer media-id="42"]<track label="&#91;gallery&#93;">&#91;/ableplayer&#93;<track src="de.vtt">[/ableplayer]',
+			$out
+		);
+	}
 }
