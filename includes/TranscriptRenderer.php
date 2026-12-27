@@ -5,8 +5,11 @@ namespace CourtneyR\AccessibleVideoBlock;
 
 final class TranscriptRenderer {
 
+	/** @var array<string, true> Transcript IDs already used in this request. */
+	private static array $targets = [];
+
 	/** @param BlockAttributes $attrs */
-	public static function render( array $attrs, string $inner_content, int $post_id ): string {
+	public static function render( array $attrs, string $inner_content, int $post_id, ?string $native_target = null ): string {
 		$mode = $attrs['transcriptMode'] ?? 'innerblocks';
 
 		switch ( $mode ) {
@@ -17,7 +20,10 @@ final class TranscriptRenderer {
 				return self::render_from_vtt( $attrs, $post_id );
 
 			case 'native':
-				return self::render_native_target( $attrs );
+				return sprintf(
+					'<div id="%s" class="avb-transcript avb-transcript--native"></div>',
+					esc_attr( $native_target ?? self::native_target_id( $attrs ) )
+				);
 		}
 
 		return '';
@@ -74,15 +80,23 @@ final class TranscriptRenderer {
 		return self::wrap( $body );
 	}
 
-	/** @param BlockAttributes $attrs */
-	private static function render_native_target( array $attrs ): string {
+	/**
+	 * Able Player fills the first element with the requested ID. Keep the first block's
+	 * existing ID and skip any suffix another block already uses as its anchor.
+	 *
+	 * @param BlockAttributes $attrs
+	 */
+	public static function native_target_id( array $attrs ): string {
 		$anchor = ! empty( $attrs['anchor'] )
 			? sanitize_html_class( BlockRenderer::text( $attrs['anchor'] ) )
 			: substr( md5( (string) wp_json_encode( $attrs ) ), 0, 8 );
-		return sprintf(
-			'<div id="%s" class="avb-transcript avb-transcript--native"></div>',
-			esc_attr( 'avb-transcript-' . $anchor )
-		);
+		$base   = 'avb-transcript-' . $anchor;
+		$id     = $base;
+		for ( $n = 2; isset( self::$targets[ $id ] ); $n++ ) {
+			$id = $base . '-' . $n;
+		}
+		self::$targets[ $id ] = true;
+		return $id;
 	}
 
 	/** @param BlockAttributes $attrs */
