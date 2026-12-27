@@ -183,7 +183,9 @@ final class BlockRenderer {
 	}
 
 	/**
-	 * Subtitle rows that name a file, in the order saved.
+	 * Subtitle rows that name a file, in the order saved. A Media Library file that is gone
+	 * doesn't count. Able Player 2.5.0 takes its default language from the first track before it
+	 * loads a file. When that file is missing and a later one loads, its control bar never appears.
 	 *
 	 * @param BlockAttributes $attrs
 	 * @return list<array{string, string, string}>
@@ -193,7 +195,9 @@ final class BlockRenderer {
 		if ( ! empty( $attrs['subtitles'] ) && is_array( $attrs['subtitles'] ) ) {
 			foreach ( $attrs['subtitles'] as $row ) {
 				$fields = is_array( $row ) ? self::track_fields( $row ) : null;
-				if ( $fields !== null ) {
+				// A number is an attachment ID, and WordPress has no address for one that is gone.
+				$gone = $fields !== null && is_numeric( $fields[0] ) && ! wp_get_attachment_url( (int) $fields[0] );
+				if ( $fields !== null && ! $gone ) {
 					$rows[] = $fields;
 				}
 			}

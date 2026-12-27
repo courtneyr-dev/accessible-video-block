@@ -76,6 +76,24 @@ final class BlockRendererTest extends TestCase {
 					. "\n\t" . '<track kind="subtitles" srclang="fr" src="https://example.org/uploads/27.vtt">' . $end,
 			],
 			'a Media Library file that is gone'     => [ [ $es, [ 'id' => 404, 'lang' => 'it' ], $fr ], $first . $track . $end ],
+			// Able Player 2.5.0 takes its default language from the first track before it loads a file.
+			// When that file is gone and a later one loads, its control bar never appears, so a file
+			// that is gone never reaches it.
+			'the first Media Library file is gone'  => [
+				[ [ 'id' => 404, 'lang' => 'es' ], $fr ],
+				'[ableplayer vimeo-id="45632100" subtitles="https://example.org/fr.vtt|fr|"]',
+			],
+			'the first two files are gone'          => [
+				[
+					[ 'id' => 404, 'lang' => 'es' ],
+					[ 'id' => 405, 'lang' => 'it' ],
+					[ 'id' => 27, 'lang' => 'fr' ],
+					[ 'url' => 'https://example.org/de.vtt', 'lang' => 'de' ],
+				],
+				'[ableplayer vimeo-id="45632100" subtitles="27|fr|"]'
+					. "\n\t" . '<track kind="subtitles" srclang="de" src="https://example.org/de.vtt">' . $end,
+			],
+			'the only Media Library file is gone'   => [ [ [ 'id' => 404, 'lang' => 'es' ] ], '[ableplayer vimeo-id="45632100"]' ],
 			'punctuation in a label and an address' => [
 				[ $es, [ 'url' => 'https://example.org/fr.vtt?v=1&t[]=2', 'lang' => 'fr', 'label' => 'Français [CC] "complet" & plus' ] ],
 				$first . "\n\t" . '<track kind="subtitles" srclang="fr" label="Français &#91;CC&#93; &quot;complet&quot; &amp; plus"'
