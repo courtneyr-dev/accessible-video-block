@@ -27,11 +27,17 @@ final class BlockRenderer {
 		}
 
 		$shortcode_attrs = self::map_attrs( $attrs, $block );
-		$shortcode       = ShortcodeBuilder::build( $shortcode_attrs );
-		$player_html     = do_shortcode( $shortcode );
+		$target          = null;
+		if ( ( $attrs['transcriptMode'] ?? '' ) === 'native' ) {
+			$target = TranscriptRenderer::native_target_id( $attrs );
+			$shortcode_attrs['transcript-div'] = $target;
+		}
+
+		$shortcode   = ShortcodeBuilder::build( $shortcode_attrs );
+		$player_html = do_shortcode( $shortcode );
 
 		$post_id         = self::resolve_post_id( $block );
-		$transcript_html = TranscriptRenderer::render( $attrs, $inner_content, $post_id );
+		$transcript_html = TranscriptRenderer::render( $attrs, $inner_content, $post_id, $target );
 
 		return sprintf(
 			'<figure class="wp-block-courtneyr-accessible-video">%s%s</figure>',
@@ -169,12 +175,6 @@ final class BlockRenderer {
 			$out['poster'] = esc_url_raw( (string) $attrs['posterUrl'] );
 		}
 
-		// Native transcript mode hooks Able Player's transcript-div feature.
-		if ( ( $attrs['transcriptMode'] ?? '' ) === 'native' ) {
-			$anchor = self::resolve_anchor( $attrs );
-			$out['transcript-div'] = 'avb-transcript-' . $anchor;
-		}
-
 		return $out;
 	}
 
@@ -203,13 +203,5 @@ final class BlockRenderer {
 		$lang  = sanitize_text_field( self::text( $track['lang'] ?? '' ) );
 		$label = sanitize_text_field( self::text( $track['label'] ?? '' ) );
 		return $value . '|' . $lang . '|' . $label;
-	}
-
-	/** @param BlockAttributes $attrs */
-	private static function resolve_anchor( array $attrs ): string {
-		if ( ! empty( $attrs['anchor'] ) ) {
-			return sanitize_html_class( self::text( $attrs['anchor'] ) );
-		}
-		return substr( md5( (string) wp_json_encode( $attrs ) ), 0, 8 );
 	}
 }
