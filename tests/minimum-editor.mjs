@@ -68,7 +68,12 @@ try {
 	const post = await page.evaluate( async () => {
 		const { dispatch, select } = window.wp.data;
 		dispatch( 'core/editor' ).editPost( { status: 'publish' } );
-		await dispatch( 'core/editor' ).savePost();
+		await Promise.race( [
+			dispatch( 'core/editor' ).savePost(),
+			new Promise( ( resolve, reject ) =>
+				setTimeout( () => reject( new Error( 'The post took over 30 seconds to save' ) ), 30_000 )
+			),
+		] );
 		return {
 			saved: select( 'core/editor' ).didPostSaveRequestSucceed(),
 			id: select( 'core/editor' ).getCurrentPostId(),
@@ -83,7 +88,15 @@ try {
 	assert.deepEqual( reloaded.invalid, [], 'Blocks that came back invalid' );
 	assert.equal( reloaded.attributes.youtubeId, video, 'The saved video did not come back' );
 	await canvas.locator( '.avb-transcript' ).getByText( transcript ).waitFor();
-	await page.getByRole( 'tab', { name: 'Playback' } ).waitFor();
+	// Each tab draws its controls only when it opens.
+	for ( const [ tab, control ] of [
+		[ 'Playback', page.getByLabel( 'Autoplay' ) ],
+		[ 'Tracks', page.getByLabel( 'Language code' ).first() ],
+		[ 'Transcript', page.getByRole( 'radio', { name: 'Generate from a VTT track (JS-free)' } ) ],
+	] ) {
+		await page.getByRole( 'tab', { name: tab, exact: true } ).click();
+		await control.waitFor();
+	}
 	assert.deepEqual( errors, [], 'JavaScript errors in the editor' );
 
 	// Able Player's script replaces the video element, so read the page as the server sent it.
