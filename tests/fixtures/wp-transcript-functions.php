@@ -12,6 +12,10 @@ if ( ! defined( 'COURTNEYR_AVB_VERSION' ) ) {
 }
 
 if ( ! function_exists( 'wp_kses_post' ) ) {
+	if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+		define( 'MINUTE_IN_SECONDS', 60 );
+	}
+
 	function wp_kses_post( string $text ): string {
 		return $text;
 	}
@@ -33,6 +37,7 @@ if ( ! function_exists( 'wp_kses_post' ) ) {
 	}
 
 	function wp_safe_remote_head( string $url, array $args ): array {
+		$GLOBALS['avb_test']['heads'][] = $url;
 		return [];
 	}
 
@@ -46,11 +51,24 @@ if ( ! function_exists( 'wp_kses_post' ) ) {
 	}
 
 	function wp_remote_retrieve_response_code( array $response ): int {
-		return 200;
+		return $GLOBALS['avb_test']['status'] ?? 200;
 	}
 
 	function wp_remote_retrieve_body( array $response ): string {
 		return $GLOBALS['avb_test']['file'];
+	}
+
+	function get_transient( string $key ) {
+		$entry = $GLOBALS['avb_test']['transients'][ $key ] ?? null;
+		return $entry && $entry['expires'] > ( $GLOBALS['avb_test']['now'] ?? 0 ) ? $entry['value'] : false;
+	}
+
+	function set_transient( string $key, $value, int $seconds ): bool {
+		$GLOBALS['avb_test']['transients'][ $key ] = [
+			'value'   => $value,
+			'expires' => ( $GLOBALS['avb_test']['now'] ?? 0 ) + $seconds,
+		];
+		return true;
 	}
 
 	function wp_cache_get( string $key, string $group ) {
