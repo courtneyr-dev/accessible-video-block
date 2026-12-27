@@ -19,4 +19,15 @@ wp_insert_post(
 $GLOBALS['wp_rewrite']->set_permalink_structure( '/%postname%/' );
 $GLOBALS['wp_rewrite']->flush_rules();
 
+// The welcome guide covers the editor on a first visit, so mark it as seen.
+update_user_meta(
+	1,
+	'wp_persisted_preferences',
+	[
+		'core'           => [ 'welcomeGuide' => false ],
+		'core/edit-post' => [ 'welcomeGuide' => false ],
+		'_modified'      => '2026-01-01T00:00:00.000Z',
+	]
+);
+
 error_log( 'minimum-runtime: log is on' );

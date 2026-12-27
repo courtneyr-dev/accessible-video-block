@@ -128,12 +128,17 @@ jobs:
         with:
           node-version: '24'
 
-      # Kept out of package.json, because only this job uses it.
-      - name: Install the Playground CLI
-        run: npm install --prefix "$RUNNER_TEMP/playground" --ignore-scripts --no-audit --no-fund @wp-playground/cli@3.1.68
+      # Kept out of package.json, because only this job uses them.
+      - name: Install the Playground CLI and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund @wp-playground/cli@3.1.68 playwright@1.66.1
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps chromium
 
       - name: Boot the declared minimum and check the plugin
-        run: PLAYGROUND_CLI="$RUNNER_TEMP/playground/node_modules/.bin/wp-playground-cli" bash tests/minimum-runtime.sh "$MIN_WP" "$MIN_PHP"
+        env:
+          PLAYGROUND_CLI: ${{ runner.temp }}/tools/node_modules/.bin/wp-playground-cli
+          NODE_PATH: ${{ runner.temp }}/tools/node_modules
+        run: bash tests/minimum-runtime.sh "$MIN_WP" "$MIN_PHP"
 
   build:
     name: Build editor bundle
