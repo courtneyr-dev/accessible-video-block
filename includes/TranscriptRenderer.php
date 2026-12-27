@@ -36,10 +36,16 @@ final class TranscriptRenderer {
 		if ( $url === null ) {
 			return '';
 		}
+		// Checking the cache can itself contact the caption host for a freshness header.
+		$retry_key = 'avb_vtt_retry_' . md5( $post_id . ':' . $url );
+		if ( false !== get_transient( $retry_key ) ) {
+			return '';
+		}
 		$paragraphs = TranscriptCache::get( $url, $post_id );
 		if ( $paragraphs === null ) {
 			$vtt = self::fetch_vtt( $url );
 			if ( $vtt === null ) {
+				set_transient( $retry_key, 1, 3 * MINUTE_IN_SECONDS );
 				return '';
 			}
 			$paragraphs = VttToProse::parse( $vtt );

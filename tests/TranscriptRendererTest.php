@@ -16,6 +16,41 @@ final class TranscriptRendererTest extends TestCase {
 		'captions'       => [ 'url' => 'https://example.org/captions.vtt' ],
 	];
 
+	public function test_a_failed_download_waits_three_minutes_before_retrying(): void {
+		$GLOBALS['avb_test'] = [
+			'status' => 503,
+			'file'   => 'Service unavailable',
+		];
+		$this->assertSame( '', TranscriptRenderer::render( self::FROM_CAPTIONS, '', 7 ) );
+
+		$GLOBALS['avb_test']['status'] = 200;
+		$GLOBALS['avb_test']['file']   = "WEBVTT\n\n00:00.000 --> 00:02.000\nRestored.";
+		$GLOBALS['avb_test']['now']    = 179;
+		$this->assertSame( '', TranscriptRenderer::render( self::FROM_CAPTIONS, '', 7 ) );
+		$this->assertCount( 1, $GLOBALS['avb_test']['heads'] );
+		$this->assertCount( 1, $GLOBALS['avb_test']['requested'] );
+
+		$other                    = self::FROM_CAPTIONS;
+		$other['captions']['url'] = 'https://example.org/other.vtt';
+		$this->assert_shows( 'Restored.', TranscriptRenderer::render( $other, '', 7 ) );
+
+		$GLOBALS['avb_test']['now'] = 180;
+		$this->assert_shows( 'Restored.', TranscriptRenderer::render( self::FROM_CAPTIONS, '', 7 ) );
+		$this->assertCount( 3, $GLOBALS['avb_test']['requested'] );
+	}
+
+	public function test_a_failure_on_another_post_keeps_an_existing_transcript_visible(): void {
+		$GLOBALS['avb_test'] = [ 'file' => "WEBVTT\n\n00:00.000 --> 00:02.000\nSaved." ];
+		$this->assert_shows( 'Saved.', TranscriptRenderer::render( self::FROM_CAPTIONS, '', 7 ) );
+		$meta = $GLOBALS['avb_test']['meta'];
+
+		$GLOBALS['avb_test']         = [ 'file' => '' ];
+		$this->assertSame( '', TranscriptRenderer::render( self::FROM_CAPTIONS, '', 8 ) );
+		$GLOBALS['avb_test']['meta'] = $meta;
+		$this->assert_shows( 'Saved.', TranscriptRenderer::render( self::FROM_CAPTIONS, '', 7 ) );
+		$this->assertCount( 1, $GLOBALS['avb_test']['requested'] );
+	}
+
 	/** @dataProvider captions */
 	public function test_brackets_and_quotes_in_captions_show_as_typed( string $caption, string $shown ): void {
 		$GLOBALS['avb_test'] = [
