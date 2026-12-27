@@ -57,14 +57,14 @@ export default function SourcePicker( { attributes, setAttributes, context = 'in
 				setError( __( 'Could not find an 11-character YouTube video ID in that input.', 'accessible-video-block' ) );
 				return;
 			}
-			setAttributes( { youtubeId: id } );
+			setAttributes( { sourceMode, youtubeId: id } );
 		} else if ( sourceMode === 'vimeo' ) {
 			const id = extractVimeoId( rawInput );
 			if ( ! id ) {
 				setError( __( 'Could not find a Vimeo numeric ID in that input.', 'accessible-video-block' ) );
 				return;
 			}
-			setAttributes( { vimeoId: id } );
+			setAttributes( { sourceMode, vimeoId: id } );
 		}
 	};
 

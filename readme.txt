@@ -60,6 +60,7 @@ Yes for the default inline mode and the VTT-derived mode. The "Able Player nativ
 * Media Library videos show their player again.
 * Some punctuation in text settings no longer breaks the player.
 * Brackets in captions show as typed.
+* The YouTube and Vimeo buttons in a new block now add the video. Before, the page showed the transcript with no player.
 
 = 0.1.0 =
 * Initial release.
