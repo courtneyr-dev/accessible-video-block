@@ -1,6 +1,5 @@
 // Uses the plugin's editor script in a real browser: adds the Accessible Video block, gives it
-// a YouTube address in its settings and a transcript, publishes, reloads, and checks what came
-// back.
+// a YouTube address and a transcript, publishes, reloads, and checks what came back.
 //
 // Usage: node tests/minimum-editor.mjs <site address>
 // Run by tests/minimum-runtime.sh against the oldest supported WordPress.
@@ -60,9 +59,9 @@ try {
 		dispatch( 'core/block-editor' ).insertBlocks( window.wp.blocks.createBlock( blockName ) );
 	}, block );
 	await selectBlock();
-	await page.getByRole( 'button', { name: 'YouTube', exact: true } ).click();
-	await page.getByLabel( 'YouTube URL or ID' ).fill( `https://youtu.be/${ video }` );
-	await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
+	await canvas.getByRole( 'button', { name: 'YouTube', exact: true } ).click();
+	await canvas.getByLabel( 'YouTube URL or ID' ).fill( `https://youtu.be/${ video }` );
+	await canvas.getByRole( 'button', { name: 'Save', exact: true } ).click();
 	await canvas.locator( '.avb-transcript [data-type="core/paragraph"]' ).click();
 	await page.keyboard.type( transcript );
 
