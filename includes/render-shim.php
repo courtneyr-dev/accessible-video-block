@@ -13,7 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! empty( $attributes['captions'] ) || ! empty( $attributes['subtitles'] ) ) {
+if (
+	( ! empty( $attributes['captions'] ) || ! empty( $attributes['subtitles'] ) )
+	&& ( new \CourtneyR\AccessibleVideoBlock\DependencyGuard() )->is_able_player_active()
+) {
 	wp_enqueue_script(
 		'courtneyr-avb-track-fallback',
 		COURTNEYR_AVB_URL . 'includes/track-fallback.js',
