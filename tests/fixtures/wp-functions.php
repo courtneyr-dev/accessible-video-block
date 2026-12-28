@@ -29,6 +29,20 @@ if ( ! function_exists( 'do_shortcode' ) ) {
 		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false );
 	}
 
+	/** As WordPress prints an address: & becomes &#038;, and a bracket becomes %5B or %5D. */
+	function esc_url( string $url ): string {
+		return strtr( $url, [ '&' => '&#038;', '[' => '%5B', ']' => '%5D' ] );
+	}
+
+	/** Attachments 1 to 99 exist. */
+	function wp_get_attachment_url( int $id ) {
+		return $id > 0 && $id < 100 ? 'https://example.org/uploads/' . $id . '.vtt' : false;
+	}
+
+	function get_locale(): string {
+		return 'en_US';
+	}
+
 	/** As WordPress does: %XX sequences go, then everything but letters, digits, _ and -. */
 	function sanitize_html_class( string $name ): string {
 		return (string) preg_replace( [ '|%[a-fA-F0-9][a-fA-F0-9]|', '/[^A-Za-z0-9_-]/' ], '', $name );

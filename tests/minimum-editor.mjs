@@ -1,5 +1,5 @@
 // Uses the plugin's editor script in a real browser: adds the Accessible Video block, gives it
-// a YouTube address and a transcript, publishes, reloads, and checks what came back.
+// a YouTube address and a transcript, publishes, reloads, then tests a missing subtitle on local audio.
 //
 // Usage: node tests/minimum-editor.mjs <site address>
 // Run by tests/minimum-runtime.sh against the oldest supported WordPress.
@@ -106,8 +106,28 @@ try {
 		new RegExp( `<video[^>]* data-able-player[^>]* data-youtube-id="${ video }"` ).test( html ),
 		'The video is missing from the page'
 	);
+
+	// A missing first track used to break Play and hide the other language.
+	const requests = [];
+	await page.route( site + '/*.vtt', ( route ) => {
+		const path = new URL( route.request().url() ).pathname;
+		requests.push( path );
+		return path === '/available.vtt'
+			? route.fulfill( {
+					contentType: 'text/vtt',
+					body: 'WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSilence en français\n\n',
+			  } )
+			: route.fulfill( { status: 404 } );
+	} );
+	await page.goto( site + '/captions-demo/' );
+	const player = page.locator( '.wp-block-courtneyr-accessible-video' );
+	await player.locator( 'button.able-button-handler-play' ).press( 'Enter' );
+	await page.waitForFunction( () => document.querySelector( 'audio' )?.currentTime > 0.2 );
+	await player.locator( '.avb-transcript .able-transcript-seekpoint' ).filter( { hasText: 'Silence en français' } ).waitFor();
+	assert.deepEqual( requests.sort(), [ '/available.vtt', '/missing.vtt' ], 'Load each subtitle file once' );
+	assert.deepEqual( errors, [], 'JavaScript errors during playback' );
 } catch ( error ) {
-	console.error( error.message, '\nJavaScript errors in the editor:', errors );
+	console.error( error.message, '\nJavaScript errors in the browser:', errors );
 	process.exitCode = 1;
 } finally {
 	await browser.close();

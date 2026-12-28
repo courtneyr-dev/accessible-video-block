@@ -26,14 +26,15 @@ final class BlockRenderer {
 			return FallbackRenderer::render( $attrs, $inner_content );
 		}
 
-		$shortcode_attrs = self::map_attrs( $attrs, $block );
+		$subtitles       = self::subtitle_rows( $attrs );
+		$shortcode_attrs = self::map_attrs( $attrs, $block, $subtitles );
 		$target          = null;
 		if ( ( $attrs['transcriptMode'] ?? '' ) === 'native' ) {
 			$target = TranscriptRenderer::native_target_id( $attrs );
 			$shortcode_attrs['transcript-div'] = $target;
 		}
 
-		$shortcode   = ShortcodeBuilder::build( $shortcode_attrs );
+		$shortcode   = ShortcodeBuilder::build( $shortcode_attrs, self::more_subtitle_tracks( $subtitles ) );
 		$player_html = do_shortcode( $shortcode );
 
 		$post_id         = self::resolve_post_id( $block );
@@ -59,9 +60,10 @@ final class BlockRenderer {
 	 *
 	 * @param BlockAttributes $attrs
 	 * @param \WP_Block|null  $block
+	 * @param list<array{string, string, string}> $subtitles
 	 * @return array<string, scalar>
 	 */
-	private static function map_attrs( array $attrs, $block ): array {
+	private static function map_attrs( array $attrs, $block, array $subtitles ): array {
 		$source_mode = $attrs['sourceMode'] ?? 'media';
 		$out         = [];
 
@@ -126,16 +128,9 @@ final class BlockRenderer {
 				$out['descriptions'] = $pipe;
 			}
 		}
-		// Subtitles: ship the first one only for v0.1; document that multi-lang
-		// support depends on Able Player's shortcode behavior (see plan Phase 5).
-		if ( ! empty( $attrs['subtitles'] ) && is_array( $attrs['subtitles'] ) ) {
-			$first = reset( $attrs['subtitles'] );
-			if ( is_array( $first ) ) {
-				$pipe = self::track_to_pipe_string( $first );
-				if ( $pipe !== '' ) {
-					$out['subtitles'] = $pipe;
-				}
-			}
+		// Able Player's shortcode reads one subtitle track. more_subtitle_tracks() sends the rest.
+		if ( $subtitles !== [] ) {
+			$out['subtitles'] = implode( '|', $subtitles[0] );
 		}
 
 		// Player options — emit only when not equal to the documented default.
@@ -188,8 +183,59 @@ final class BlockRenderer {
 		return is_scalar( $value ) ? (string) $value : '';
 	}
 
-	/** @param array<mixed> $track */
-	private static function track_to_pipe_string( array $track ): string {
+	/**
+	 * Subtitle rows that name a file, in the order saved. A Media Library file that is gone
+	 * doesn't count. Able Player 2.5.0 takes its default language from the first track before it
+	 * loads a file. When that file is missing and a later one loads, its control bar never appears.
+	 *
+	 * @param BlockAttributes $attrs
+	 * @return list<array{string, string, string}>
+	 */
+	private static function subtitle_rows( array $attrs ): array {
+		$rows = [];
+		if ( ! empty( $attrs['subtitles'] ) && is_array( $attrs['subtitles'] ) ) {
+			foreach ( $attrs['subtitles'] as $row ) {
+				$fields = is_array( $row ) ? self::track_fields( $row ) : null;
+				if ( $fields !== null ) {
+					$rows[] = $fields;
+				}
+			}
+		}
+		return $rows;
+	}
+
+	/**
+	 * A <track> tag for each subtitle row after the first. Able Player prints them inside the
+	 * media element after its own tracks, and its script reads every <track> it finds there.
+	 *
+	 * @param list<array{string, string, string}> $subtitles
+	 */
+	private static function more_subtitle_tracks( array $subtitles ): string {
+		$html = '';
+		foreach ( array_slice( $subtitles, 1 ) as [ $file, $lang, $label ] ) {
+			// As Able Player does for its own track: a number is an attachment ID, and a track
+			// with no language gets the site's.
+			$src = esc_url( is_numeric( $file ) ? (string) wp_get_attachment_url( (int) $file ) : $file );
+			if ( $src === '' ) {
+				continue;
+			}
+			$html .= sprintf(
+				"\n\t" . '<track kind="subtitles" srclang="%s"%s src="%s">',
+				esc_attr( $lang !== '' ? $lang : str_replace( '_', '-', get_locale() ) ),
+				// Without a label, Able Player names the track by its language.
+				$label !== '' ? ' label="' . esc_attr( $label ) . '"' : '',
+				$src
+			);
+		}
+		return $html;
+	}
+
+	/**
+	 * @param array<mixed> $track
+	 * @return array{string, string, string}|null The attachment ID or the URL, the language and the
+	 *                                            label. Null when the row names no file.
+	 */
+	private static function track_fields( array $track ): ?array {
 		$value = '';
 		$id    = (int) self::text( $track['id'] ?? '' );
 		if ( $id !== 0 ) {
@@ -197,11 +243,19 @@ final class BlockRenderer {
 		} elseif ( ! empty( $track['url'] ) ) {
 			$value = esc_url_raw( trim( self::text( $track['url'] ) ) );
 		}
-		if ( $value === '' ) {
-			return '';
+		// Able Player also considers captions, descriptions and chapters when choosing its
+		// default language. A deleted attachment in any of those slots can hide the controls.
+		if ( $value === '' || ( is_numeric( $value ) && ! wp_get_attachment_url( (int) $value ) ) ) {
+			return null;
 		}
 		$lang  = sanitize_text_field( self::text( $track['lang'] ?? '' ) );
 		$label = sanitize_text_field( self::text( $track['label'] ?? '' ) );
-		return $value . '|' . $lang . '|' . $label;
+		return [ $value, $lang, $label ];
+	}
+
+	/** @param array<mixed> $track */
+	private static function track_to_pipe_string( array $track ): string {
+		$fields = self::track_fields( $track );
+		return $fields === null ? '' : implode( '|', $fields );
 	}
 }
