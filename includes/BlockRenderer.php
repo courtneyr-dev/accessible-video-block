@@ -37,6 +37,20 @@ final class BlockRenderer {
 		$shortcode   = ShortcodeBuilder::build( $shortcode_attrs, self::more_subtitle_tracks( $subtitles ) );
 		$player_html = do_shortcode( $shortcode );
 
+		// Able Player 2.5.0 drops zero and prints other volumes without a space
+		// before data-volume. Set the attribute on this block's media instead.
+		$volume = $attrs['volume'] ?? self::ABLE_PLAYER_DEFAULTS['volume'];
+		if ( is_numeric( $volume ) && $volume >= 0 && $volume <= 10 && (float) $volume !== (float) self::ABLE_PLAYER_DEFAULTS['volume'] ) {
+			$tags = new \WP_HTML_Tag_Processor( $player_html );
+			while ( $tags->next_tag() ) {
+				if ( in_array( $tags->get_tag(), [ 'VIDEO', 'AUDIO' ], true ) && $tags->get_attribute( 'data-able-player' ) !== null ) {
+					$tags->set_attribute( 'data-volume', (string) $volume );
+					$player_html = $tags->get_updated_html();
+					break;
+				}
+			}
+		}
+
 		$post_id         = self::resolve_post_id( $block );
 		$transcript_html = TranscriptRenderer::render( $attrs, $inner_content, $post_id, $target );
 
@@ -141,7 +155,6 @@ final class BlockRenderer {
 			'hidecontrols' => 'hidecontrols',
 			'nowplaying'   => 'nowplaying',
 			'speed'        => 'speed',
-			'volume'       => 'volume',
 			'start'        => 'start',
 			'seekinterval' => 'seekinterval',
 			'heading'      => 'heading',
@@ -157,7 +170,8 @@ final class BlockRenderer {
 				&& $value === self::ABLE_PLAYER_DEFAULTS[ $sc_key ] ) {
 				continue;
 			}
-			$out[ $sc_key ] = $value;
+			// The builder omits false flags, but Able Player defaults to inline playback.
+			$out[ $sc_key ] = $sc_key === 'playsinline' && $value === false ? 'false' : $value;
 		}
 
 		// Poster image (separate handling — we want the URL not the ID).

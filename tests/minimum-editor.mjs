@@ -123,6 +123,14 @@ try {
 	const player = page.locator( '.wp-block-courtneyr-accessible-video' );
 	await player.locator( 'button.able-button-handler-play' ).press( 'Enter' );
 	await page.waitForFunction( () => document.querySelector( 'audio' )?.currentTime > 0.2 );
+	assert.deepEqual(
+		await player.locator( 'audio' ).evaluate( ( media ) => ( {
+			inline: media.hasAttribute( 'playsinline' ),
+			volume: media.volume,
+		} ) ),
+		{ inline: false, volume: 0 },
+		'Start with the saved playback settings'
+	);
 	await player.locator( '.avb-transcript .able-transcript-seekpoint' ).filter( { hasText: 'Silence en français' } ).waitFor();
 	assert.deepEqual( requests.sort(), [ '/available.vtt', '/missing.vtt' ], 'Load each subtitle file once' );
 	assert.deepEqual( errors, [], 'JavaScript errors during playback' );

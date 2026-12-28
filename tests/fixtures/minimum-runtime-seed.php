@@ -35,6 +35,8 @@ $media = wp_insert_attachment(
 $attrs = [
 	'sourceMode'     => 'media',
 	'mediaId'        => $media,
+	'playsinline'    => false,
+	'volume'         => 0,
 	'subtitles'      => [
 		[ 'url' => home_url( '/missing.vtt' ), 'lang' => 'es' ],
 		[ 'url' => home_url( '/available.vtt' ), 'lang' => 'fr' ],

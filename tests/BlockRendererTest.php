@@ -30,6 +30,11 @@ final class BlockRendererTest extends TestCase {
 		return [
 			'media library'             => [ [ 'sourceMode' => 'media', 'mediaId' => 42 ], 'media-id="42"' ],
 			'media library, by default' => [ [ 'mediaId' => 42 ], 'media-id="42"' ],
+			'inline on by default'      => [ [ 'mediaId' => 42, 'playsinline' => true ], 'media-id="42"' ],
+			'inline turned off'         => [
+				[ 'mediaId' => 42, 'playsinline' => false, 'autoplay' => false, 'loop' => false ],
+				'media-id="42" playsinline="false"',
+			],
 			'youtube'                   => [ [ 'sourceMode' => 'youtube', 'youtubeId' => 'dQw4w9WgXcQ' ], 'youtube-id="dQw4w9WgXcQ"' ],
 			'vimeo'                     => [ [ 'sourceMode' => 'vimeo', 'vimeoId' => '76979871' ], 'vimeo-id="76979871"' ],
 		];
