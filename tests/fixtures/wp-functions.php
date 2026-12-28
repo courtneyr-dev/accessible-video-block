@@ -6,7 +6,6 @@
 
 declare( strict_types=1 );
 
-// esc_url_raw() is defined there, and PHP allows one definition.
 require_once __DIR__ . '/wp-transcript-functions.php';
 
 if ( ! function_exists( 'do_shortcode' ) ) {
@@ -42,5 +41,14 @@ if ( ! function_exists( 'do_shortcode' ) ) {
 
 	function get_locale(): string {
 		return 'en_US';
+	}
+
+	/** As WordPress does: %XX sequences go, then everything but letters, digits, _ and -. */
+	function sanitize_html_class( string $name ): string {
+		return (string) preg_replace( [ '|%[a-fA-F0-9][a-fA-F0-9]|', '/[^A-Za-z0-9_-]/' ], '', $name );
+	}
+
+	function wp_json_encode( $value ) {
+		return json_encode( $value );
 	}
 }

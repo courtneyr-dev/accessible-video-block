@@ -26,12 +26,19 @@ final class BlockRenderer {
 			return FallbackRenderer::render( $attrs, $inner_content );
 		}
 
-		$shortcode_attrs = self::map_attrs( $attrs, $block );
-		$shortcode       = ShortcodeBuilder::build( $shortcode_attrs, self::more_subtitle_tracks( $attrs ) );
-		$player_html     = do_shortcode( $shortcode );
+		$subtitles       = self::subtitle_rows( $attrs );
+		$shortcode_attrs = self::map_attrs( $attrs, $block, $subtitles );
+		$target          = null;
+		if ( ( $attrs['transcriptMode'] ?? '' ) === 'native' ) {
+			$target = TranscriptRenderer::native_target_id( $attrs );
+			$shortcode_attrs['transcript-div'] = $target;
+		}
+
+		$shortcode   = ShortcodeBuilder::build( $shortcode_attrs, self::more_subtitle_tracks( $subtitles ) );
+		$player_html = do_shortcode( $shortcode );
 
 		$post_id         = self::resolve_post_id( $block );
-		$transcript_html = TranscriptRenderer::render( $attrs, $inner_content, $post_id );
+		$transcript_html = TranscriptRenderer::render( $attrs, $inner_content, $post_id, $target );
 
 		return sprintf(
 			'<figure class="wp-block-courtneyr-accessible-video">%s%s</figure>',
@@ -53,9 +60,10 @@ final class BlockRenderer {
 	 *
 	 * @param BlockAttributes $attrs
 	 * @param \WP_Block|null  $block
+	 * @param list<array{string, string, string}> $subtitles
 	 * @return array<string, scalar>
 	 */
-	private static function map_attrs( array $attrs, $block ): array {
+	private static function map_attrs( array $attrs, $block, array $subtitles ): array {
 		$source_mode = $attrs['sourceMode'] ?? 'media';
 		$out         = [];
 
@@ -121,7 +129,6 @@ final class BlockRenderer {
 			}
 		}
 		// Able Player's shortcode reads one subtitle track. more_subtitle_tracks() sends the rest.
-		$subtitles = self::subtitle_rows( $attrs );
 		if ( $subtitles !== [] ) {
 			$out['subtitles'] = implode( '|', $subtitles[0] );
 		}
@@ -163,12 +170,6 @@ final class BlockRenderer {
 			$out['poster'] = esc_url_raw( (string) $attrs['posterUrl'] );
 		}
 
-		// Native transcript mode hooks Able Player's transcript-div feature.
-		if ( ( $attrs['transcriptMode'] ?? '' ) === 'native' ) {
-			$anchor = self::resolve_anchor( $attrs );
-			$out['transcript-div'] = 'avb-transcript-' . $anchor;
-		}
-
 		return $out;
 	}
 
@@ -195,9 +196,7 @@ final class BlockRenderer {
 		if ( ! empty( $attrs['subtitles'] ) && is_array( $attrs['subtitles'] ) ) {
 			foreach ( $attrs['subtitles'] as $row ) {
 				$fields = is_array( $row ) ? self::track_fields( $row ) : null;
-				// A number is an attachment ID, and WordPress has no address for one that is gone.
-				$gone = $fields !== null && is_numeric( $fields[0] ) && ! wp_get_attachment_url( (int) $fields[0] );
-				if ( $fields !== null && ! $gone ) {
+				if ( $fields !== null ) {
 					$rows[] = $fields;
 				}
 			}
@@ -209,11 +208,11 @@ final class BlockRenderer {
 	 * A <track> tag for each subtitle row after the first. Able Player prints them inside the
 	 * media element after its own tracks, and its script reads every <track> it finds there.
 	 *
-	 * @param BlockAttributes $attrs
+	 * @param list<array{string, string, string}> $subtitles
 	 */
-	private static function more_subtitle_tracks( array $attrs ): string {
+	private static function more_subtitle_tracks( array $subtitles ): string {
 		$html = '';
-		foreach ( array_slice( self::subtitle_rows( $attrs ), 1 ) as [ $file, $lang, $label ] ) {
+		foreach ( array_slice( $subtitles, 1 ) as [ $file, $lang, $label ] ) {
 			// As Able Player does for its own track: a number is an attachment ID, and a track
 			// with no language gets the site's.
 			$src = esc_url( is_numeric( $file ) ? (string) wp_get_attachment_url( (int) $file ) : $file );
@@ -244,7 +243,9 @@ final class BlockRenderer {
 		} elseif ( ! empty( $track['url'] ) ) {
 			$value = esc_url_raw( trim( self::text( $track['url'] ) ) );
 		}
-		if ( $value === '' ) {
+		// Able Player also considers captions, descriptions and chapters when choosing its
+		// default language. A deleted attachment in any of those slots can hide the controls.
+		if ( $value === '' || ( is_numeric( $value ) && ! wp_get_attachment_url( (int) $value ) ) ) {
 			return null;
 		}
 		$lang  = sanitize_text_field( self::text( $track['lang'] ?? '' ) );
@@ -256,13 +257,5 @@ final class BlockRenderer {
 	private static function track_to_pipe_string( array $track ): string {
 		$fields = self::track_fields( $track );
 		return $fields === null ? '' : implode( '|', $fields );
-	}
-
-	/** @param BlockAttributes $attrs */
-	private static function resolve_anchor( array $attrs ): string {
-		if ( ! empty( $attrs['anchor'] ) ) {
-			return sanitize_html_class( self::text( $attrs['anchor'] ) );
-		}
-		return substr( md5( (string) wp_json_encode( $attrs ) ), 0, 8 );
 	}
 }
