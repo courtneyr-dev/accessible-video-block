@@ -1,6 +1,6 @@
 === Accessible Video Block ===
-Contributors: courtneyr
-Tags: video, audio, accessibility, transcript, captions, able-player, gutenberg, block
+Contributors: courane01
+Tags: video, audio, accessibility, transcript, captions
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
