@@ -62,6 +62,9 @@ try {
 	await canvas.getByRole( 'button', { name: 'YouTube', exact: true } ).click();
 	await canvas.getByLabel( 'YouTube URL or ID' ).fill( `https://youtu.be/${ video }` );
 	await canvas.getByRole( 'button', { name: 'Save', exact: true } ).click();
+	await page.getByRole( 'tab', { name: 'Playback', exact: true } ).click();
+	await page.getByRole( 'button', { name: 'Display', exact: true } ).click();
+	await page.getByLabel( 'Hidden heading level' ).selectOption( '3' );
 	await canvas.locator( '.avb-transcript [data-type="core/paragraph"]' ).click();
 	await page.keyboard.type( transcript );
 
@@ -87,6 +90,7 @@ try {
 	const reloaded = await page.evaluate( readBlock, block );
 	assert.deepEqual( reloaded.invalid, [], 'Blocks that came back invalid' );
 	assert.equal( reloaded.attributes.youtubeId, video, 'The saved video did not come back' );
+	assert.equal( reloaded.attributes.heading, '3', 'The saved hidden heading level did not come back' );
 	await canvas.locator( '.avb-transcript' ).getByText( transcript ).waitFor();
 	// Each tab draws its controls only when it opens.
 	for ( const [ tab, control ] of [
@@ -105,6 +109,10 @@ try {
 	assert.ok(
 		new RegExp( `<video[^>]* data-able-player[^>]* data-youtube-id="${ video }"` ).test( html ),
 		'The video is missing from the page'
+	);
+	assert.ok(
+		/<video[^>]* data-able-player[^>]* data-heading-level="3"/.test( html ),
+		'The hidden heading level is missing from the page'
 	);
 
 	// A missing first track used to break Play and hide the other language.
@@ -127,8 +135,9 @@ try {
 		await player.locator( 'audio' ).evaluate( ( media ) => ( {
 			inline: media.hasAttribute( 'playsinline' ),
 			volume: media.volume,
+			headingLevel: media.getAttribute( 'data-heading-level' ),
 		} ) ),
-		{ inline: false, volume: 0 },
+		{ inline: false, volume: 0, headingLevel: '0' },
 		'Start with the saved playback settings'
 	);
 	await player.locator( '.avb-transcript .able-transcript-seekpoint' ).filter( { hasText: 'Silence en français' } ).waitFor();

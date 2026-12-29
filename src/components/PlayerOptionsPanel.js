@@ -9,7 +9,13 @@ import {
 } from '@wordpress/components';
 import { MediaUpload, MediaUploadCheck } from '@wordpress/block-editor';
 
+const VALID_HEADING_LEVELS = [ '0', '1', '2', '3', '4', '5', '6' ];
+
 export default function PlayerOptionsPanel( { attributes, setAttributes } ) {
+	const headingValue = VALID_HEADING_LEVELS.includes( String( attributes.heading ?? '' ) )
+		? String( attributes.heading )
+		: 'auto';
+
 	return (
 		<>
 			<PanelBody title={ __( 'Privacy & playback', 'accessible-video-block' ) }>
@@ -46,10 +52,23 @@ export default function PlayerOptionsPanel( { attributes, setAttributes } ) {
 			</PanelBody>
 
 			<PanelBody title={ __( 'Display', 'accessible-video-block' ) } initialOpen={ false }>
-				<TextControl
-					label={ __( 'Heading (visible above player)', 'accessible-video-block' ) }
-					value={ attributes.heading || '' }
-					onChange={ ( heading ) => setAttributes( { heading } ) }
+				<SelectControl
+					label={ __( 'Hidden heading level', 'accessible-video-block' ) }
+					value={ headingValue }
+					options={ [
+						{ label: __( 'Automatically set', 'accessible-video-block' ), value: 'auto' },
+						{ label: __( 'No heading', 'accessible-video-block' ), value: '0' },
+						{ label: __( 'Heading 1', 'accessible-video-block' ), value: '1' },
+						{ label: __( 'Heading 2', 'accessible-video-block' ), value: '2' },
+						{ label: __( 'Heading 3', 'accessible-video-block' ), value: '3' },
+						{ label: __( 'Heading 4', 'accessible-video-block' ), value: '4' },
+						{ label: __( 'Heading 5', 'accessible-video-block' ), value: '5' },
+						{ label: __( 'Heading 6', 'accessible-video-block' ), value: '6' },
+					] }
+					onChange={ ( heading ) =>
+						setAttributes( { heading: heading === 'auto' ? undefined : heading } )
+					}
+					help={ __( 'Sets the level of Able Player\'s off-screen "Media Player" heading for screen readers.', 'accessible-video-block' ) }
 				/>
 				<TextControl
 					label={ __( 'Width', 'accessible-video-block' ) }

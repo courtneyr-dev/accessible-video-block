@@ -263,4 +263,45 @@ final class BlockRendererTest extends TestCase {
 			TranscriptRenderer::render( $attrs, '', 7 )
 		);
 	}
+
+	/**
+	 * Able Player's heading shortcode sets data-heading-level (1..6). Zero is handled
+	 * on the media element directly, and free-text or out-of-range values are dropped.
+	 *
+	 * @dataProvider heading_cases
+	 * @param mixed $heading
+	 */
+	public function test_heading_level_only_passes_valid_levels_to_able_player( $heading, string $expected_level, string $expected_shortcode ): void {
+		$this->assertSame( $expected_level, BlockRenderer::heading_level( $heading ) );
+
+		$html = BlockRenderer::render(
+			[
+				'sourceMode' => 'youtube',
+				'youtubeId'  => 'dQw4w9WgXcQ',
+				'heading'    => $heading,
+			],
+			'',
+			null
+		);
+		$this->assertSame(
+			'<figure class="wp-block-courtneyr-accessible-video">' . $expected_shortcode . '</figure>',
+			$html
+		);
+	}
+
+	/** @return array<string, array{mixed, string, string}> */
+	public static function heading_cases(): array {
+		$base = '[ableplayer youtube-id="dQw4w9WgXcQ"]';
+		return [
+			'heading 1'       => [ '1', '1', '[ableplayer youtube-id="dQw4w9WgXcQ" heading="1"]' ],
+			'heading 3'       => [ '3', '3', '[ableplayer youtube-id="dQw4w9WgXcQ" heading="3"]' ],
+			'heading 6'       => [ '6', '6', '[ableplayer youtube-id="dQw4w9WgXcQ" heading="6"]' ],
+			'zero no heading' => [ '0', '0', $base ],
+			'auto default'    => [ 'auto', '', $base ],
+			'empty string'    => [ '', '', $base ],
+			'free text title' => [ 'My Talk: An Intro', '', $base ],
+			'out of range'    => [ '7', '', $base ],
+			'negative'        => [ '-1', '', $base ],
+		];
+	}
 }

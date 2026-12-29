@@ -38,13 +38,23 @@ final class BlockRenderer {
 		$player_html = do_shortcode( $shortcode );
 
 		// Able Player 2.5.0 drops zero and prints other volumes without a space
-		// before data-volume. Set the attribute on this block's media instead.
-		$volume = $attrs['volume'] ?? self::ABLE_PLAYER_DEFAULTS['volume'];
+		// before data-volume, and drops heading="0" via ! empty(). Set them on
+		// this block's media element directly when needed.
+		$media_attrs = [];
+		$volume      = $attrs['volume'] ?? self::ABLE_PLAYER_DEFAULTS['volume'];
 		if ( is_numeric( $volume ) && $volume >= 0 && $volume <= 10 && (float) $volume !== (float) self::ABLE_PLAYER_DEFAULTS['volume'] ) {
+			$media_attrs['data-volume'] = (string) $volume;
+		}
+		if ( self::heading_level( $attrs['heading'] ?? null ) === '0' ) {
+			$media_attrs['data-heading-level'] = '0';
+		}
+		if ( $media_attrs !== [] && class_exists( '\WP_HTML_Tag_Processor' ) ) {
 			$tags = new \WP_HTML_Tag_Processor( $player_html );
 			while ( $tags->next_tag() ) {
 				if ( in_array( $tags->get_tag(), [ 'VIDEO', 'AUDIO' ], true ) && $tags->get_attribute( 'data-able-player' ) !== null ) {
-					$tags->set_attribute( 'data-volume', (string) $volume );
+					foreach ( $media_attrs as $attr_name => $attr_value ) {
+						$tags->set_attribute( $attr_name, $attr_value );
+					}
 					$player_html = $tags->get_updated_html();
 					break;
 				}
@@ -157,7 +167,6 @@ final class BlockRenderer {
 			'speed'        => 'speed',
 			'start'        => 'start',
 			'seekinterval' => 'seekinterval',
-			'heading'      => 'heading',
 			'width'        => 'width',
 			'height'       => 'height',
 		];
@@ -172,6 +181,12 @@ final class BlockRenderer {
 			}
 			// The builder omits false flags, but Able Player defaults to inline playback.
 			$out[ $sc_key ] = $sc_key === 'playsinline' && $value === false ? 'false' : $value;
+		}
+
+		// Able Player's heading shortcode sets data-heading-level (1..6); 0 is set on the media tag above.
+		$heading = self::heading_level( $attrs['heading'] ?? null );
+		if ( $heading !== '' && $heading !== '0' ) {
+			$out['heading'] = $heading;
 		}
 
 		// Poster image (separate handling — we want the URL not the ID).
@@ -195,6 +210,19 @@ final class BlockRenderer {
 	 */
 	public static function text( $value ): string {
 		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Normalize Able Player's off-screen heading level ('0' or '1'..'6').
+	 *
+	 * Rejects 'auto', empty strings, and legacy free-text titles so invalid
+	 * values never reach data-heading-level.
+	 *
+	 * @param mixed $value
+	 */
+	public static function heading_level( $value ): string {
+		$level = trim( self::text( $value ) );
+		return in_array( $level, [ '0', '1', '2', '3', '4', '5', '6' ], true ) ? $level : '';
 	}
 
 	/**
