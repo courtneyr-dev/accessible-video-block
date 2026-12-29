@@ -7,7 +7,7 @@ import {
 	Notice,
 } from '@wordpress/components';
 import { MediaUpload, MediaUploadCheck } from '@wordpress/block-editor';
-import { useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 
 const YOUTUBE_RE = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/;
 const YOUTUBE_BARE = /^[A-Za-z0-9_-]{11}$/;
@@ -33,10 +33,19 @@ function extractVimeoId( input ) {
 
 export default function SourcePicker( { attributes, setAttributes, context = 'inspector', onCancel } ) {
 	const { sourceMode } = attributes;
-	const [ rawInput, setRawInput ] = useState(
-		attributes.youtubeId || attributes.vimeoId || ''
-	);
+	const activeId =
+		sourceMode === 'youtube'
+			? attributes.youtubeId || ''
+			: sourceMode === 'vimeo'
+			? attributes.vimeoId || ''
+			: '';
+	const [ rawInput, setRawInput ] = useState( activeId );
 	const [ error, setError ] = useState( null );
+
+	useEffect( () => {
+		setRawInput( activeId );
+		setError( null );
+	}, [ sourceMode, activeId ] );
 
 	const switchTo = ( mode ) =>
 		setAttributes( {
@@ -151,10 +160,10 @@ export default function SourcePicker( { attributes, setAttributes, context = 'in
 							{ error }
 						</Notice>
 					) }
-					{ ( attributes.youtubeId || attributes.vimeoId ) && (
+					{ activeId && (
 						<p style={ { marginTop: '0.5em' } }>
 							<strong>{ __( 'Saved ID:', 'accessible-video-block' ) }</strong>{ ' ' }
-							<code>{ attributes.youtubeId || attributes.vimeoId }</code>
+							<code>{ activeId }</code>
 						</p>
 					) }
 				</div>
