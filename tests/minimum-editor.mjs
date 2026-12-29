@@ -12,6 +12,8 @@ const { chromium } = createRequire( import.meta.url )( 'playwright' );
 const site = process.argv[ 2 ];
 const block = 'courtneyr/accessible-video';
 const video = 'dQw4w9WgXcQ';
+const vimeo = '76979871';
+const chaptersUrl = 'https://example.org/chapters.vtt';
 const transcript = 'Written on the oldest supported WordPress.';
 
 // Runs in the page. Finds the plugin's block and reports how it loaded.
@@ -65,6 +67,12 @@ try {
 	await page.getByRole( 'tab', { name: 'Playback', exact: true } ).click();
 	await page.getByRole( 'button', { name: 'Display', exact: true } ).click();
 	await page.getByLabel( 'Hidden heading level' ).selectOption( '3' );
+	await page.getByRole( 'tab', { name: 'Tracks', exact: true } ).click();
+	await page.getByRole( 'button', { name: 'Chapters', exact: true } ).click();
+	const chaptersPanel = page.locator( '.components-panel__body.is-opened' ).filter( {
+		has: page.getByRole( 'button', { name: 'Chapters', exact: true } ),
+	} );
+	await chaptersPanel.getByLabel( 'External URL (optional)' ).fill( chaptersUrl );
 	await canvas.locator( '.avb-transcript [data-type="core/paragraph"]' ).click();
 	await page.keyboard.type( transcript );
 
@@ -91,6 +99,7 @@ try {
 	assert.deepEqual( reloaded.invalid, [], 'Blocks that came back invalid' );
 	assert.equal( reloaded.attributes.youtubeId, video, 'The saved video did not come back' );
 	assert.equal( reloaded.attributes.heading, '3', 'The saved hidden heading level did not come back' );
+	assert.equal( reloaded.attributes.chapters?.url, chaptersUrl, 'The saved chapters URL did not come back' );
 	await canvas.locator( '.avb-transcript' ).getByText( transcript ).waitFor();
 	// Each tab draws its controls only when it opens.
 	for ( const [ tab, control ] of [
@@ -113,6 +122,62 @@ try {
 	assert.ok(
 		/<video[^>]* data-able-player[^>]* data-heading-level="3"/.test( html ),
 		'The hidden heading level is missing from the page'
+	);
+
+	// Vimeo button and dual-ID SourcePicker regression check (#36).
+	await openEditor( '/wp-admin/post-new.php' );
+	await page.evaluate( ( blockName ) => {
+		const { dispatch } = window.wp.data;
+		dispatch( 'core/editor' ).editPost( { title: 'Vimeo and dual ID' } );
+		dispatch( 'core/block-editor' ).insertBlocks( window.wp.blocks.createBlock( blockName ) );
+	}, block );
+	await selectBlock();
+	await canvas.getByRole( 'button', { name: 'Vimeo', exact: true } ).click();
+	await canvas.getByLabel( 'Vimeo URL or ID' ).fill( `https://vimeo.com/${ vimeo }` );
+	await canvas.getByRole( 'button', { name: 'Save', exact: true } ).click();
+	const vimeoPost = await page.evaluate( async () => {
+		const { dispatch, select } = window.wp.data;
+		dispatch( 'core/editor' ).editPost( { status: 'publish' } );
+		await Promise.race( [
+			dispatch( 'core/editor' ).savePost(),
+			new Promise( ( resolve, reject ) =>
+				setTimeout( () => reject( new Error( 'The Vimeo post took over 30 seconds to save' ) ), 30_000 )
+			),
+		] );
+		return {
+			saved: select( 'core/editor' ).didPostSaveRequestSucceed(),
+			id: select( 'core/editor' ).getCurrentPostId(),
+			link: select( 'core/editor' ).getPermalink(),
+		};
+	} );
+	assert.equal( vimeoPost.saved, true, 'The Vimeo post did not save' );
+	await openEditor( `/wp-admin/post.php?post=${ vimeoPost.id }&action=edit` );
+	await selectBlock();
+	const reloadedVimeo = await page.evaluate( readBlock, block );
+	assert.deepEqual( reloadedVimeo.invalid, [], 'Vimeo blocks that came back invalid' );
+	assert.equal( reloadedVimeo.attributes.sourceMode, 'vimeo', 'The Vimeo source mode did not come back' );
+	assert.equal( reloadedVimeo.attributes.vimeoId, vimeo, 'The saved Vimeo ID did not come back' );
+	// Inject a stale youtubeId on the Vimeo block; SourcePicker must still show vimeoId.
+	await page.evaluate( ( [ blockName, ytId ] ) => {
+		const { dispatch, select } = window.wp.data;
+		const { clientId } = select( 'core/block-editor' ).getBlocks().find( ( { name } ) => name === blockName );
+		dispatch( 'core/block-editor' ).updateBlockAttributes( clientId, { youtubeId: ytId } );
+	}, [ block, video ] );
+	await page.getByRole( 'tab', { name: 'Source', exact: true } ).click();
+	assert.equal(
+		await page.getByLabel( 'Vimeo URL or ID' ).inputValue(),
+		vimeo,
+		'Dual-ID Vimeo block showed the YouTube ID in SourcePicker'
+	);
+	assert.equal(
+		await page.locator( '.interface-complementary-area code' ).first().textContent(),
+		vimeo,
+		'Dual-ID Vimeo block showed the YouTube ID as Saved ID'
+	);
+	const vimeoHtml = await ( await page.request.get( vimeoPost.link ) ).text();
+	assert.ok(
+		new RegExp( `<video[^>]* data-able-player[^>]* data-vimeo-id="${ vimeo }"` ).test( vimeoHtml ),
+		'The Vimeo player is missing from the page'
 	);
 
 	// A missing first track used to break Play and hide the other language.
