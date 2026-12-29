@@ -55,12 +55,16 @@ Yes for the default inline mode and the VTT-derived mode. The "Able Player nativ
 
 == Changelog ==
 
-= Unreleased =
-* Requires WordPress 6.6 or newer. On 6.5 the block never appeared in the editor, because its script needs `react-jsx-runtime`, which WordPress added in 6.6.
-* Media Library videos show their player again.
-* Some punctuation in text settings no longer breaks the player.
-* Brackets in captions show as typed.
-* The YouTube and Vimeo buttons in a new block now add the video. Before, the page showed the transcript with no player.
+### Unreleased
 
-= 0.1.0 =
-* Initial release.
+* **WordPress support.** Use WordPress 6.6 or later. The editor needs the React runtime that WordPress added in 6.6.
+* **Video playback.** Media Library videos show their player again. Choosing YouTube or Vimeo in a new block now adds the player alongside the transcript.
+* **Hidden heading level.** Choose Automatically set, No heading or Heading 1 through Heading 6 for Able Player’s screen reader heading. A value of 0 means no heading.
+* **Multiple videos.** Each transcript stays with its own video, even if two blocks share the same anchor or settings.
+* **Player controls.** Setting volume to zero and turning off inline playback now work. Removing a subtitle file from the Media Library leaves the other tracks and controls available.
+* **Video ID.** When you switch between Vimeo and YouTube, the field and saved ID show the source you chose.
+* **Text and captions.** Punctuation in text settings no longer interrupts playback. Captions keep square brackets as typed.
+
+### 0.1.0
+
+* **Accessible Video block.** Add a video and a transcript in the editor. The [block architecture guide](https://github.com/courtneyr-dev/accessible-video-block/blob/main/README.md#architecture) explains which parts use Able Player.
