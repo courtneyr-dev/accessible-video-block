@@ -4,6 +4,10 @@ Gutenberg block that renders [Able Player](https://wordpress.org/plugins/ablepla
 
 **Able Player is a hard dependency.** This plugin is a block-authoring layer only — it does not bundle Able Player, register shortcodes, or manage runtime assets.
 
+## First check
+
+Choose a local video, add a caption track, and select a transcript mode. Preview the post and use the keyboard to turn captions on.
+
 ## Architecture
 
 ```
